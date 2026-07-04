@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>예적금 이자 계산기</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700;800&display=swap');
+
+  :root {
+    --ink: #10241f;
+    --paper: #f6f4ee;
+    --card: #ffffff;
+    --forest: #1c6b56;
+    --forest-deep: #0e3f32;
+    --gold: #c8952e;
+    --line: #e4e0d4;
+    --muted: #6b7770;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 28px 16px;
+  }
+
+  .wrap {
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--forest);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 800;
+    margin: 0 0 4px;
+    letter-spacing: -0.01em;
+  }
+
+  .sub {
+    font-size: 13.5px;
+    color: var(--muted);
+    margin-bottom: 22px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: 0 1px 2px rgba(16,36,31,0.04);
+  }
+
+  .field {
+    margin-bottom: 16px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+
+  .input-row {
+    display: flex;
+    align-items: center;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color .15s;
+  }
+
+  .input-row:focus-within {
+    border-color: var(--forest);
+  }
+
+  .input-row input {
+    flex: 1;
+    border: none;
+    outline: none;
+    padding: 11px 12px;
+    font-size: 15px;
+    font-family: 'Pretendard', sans-serif;
+    font-variant-numeric: tabular-nums;
+    background: transparent;
+    color: var(--ink);
+    min-width: 0;
+  }
+
+  .input-row .unit {
+    padding: 0 12px;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .toggle-group {
+    display: flex;
+    gap: 8px;
+  }
+
+  .toggle-btn {
+    flex: 1;
+    padding: 10px 8px;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all .15s;
+  }
+
+  .toggle-btn.active {
+    border-color: var(--forest);
+    background: var(--forest);
+    color: #fff;
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+    cursor: pointer;
+    margin-top: -4px;
+    margin-bottom: 18px;
+  }
+
+  .checkbox-row input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--forest);
+  }
+
+  .calc-btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    background: var(--forest-deep);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background .15s;
+  }
+
+  .calc-btn:hover { background: var(--forest); }
+
+  .result {
+    margin-top: 22px;
+    display: none;
+  }
+
+  .result.show { display: block; }
+
+  .jar {
+    height: 34px;
+    border-radius: 8px;
+    background: var(--line);
+    overflow: hidden;
+    display: flex;
+    margin-bottom: 14px;
+  }
+
+  .jar .principal-bar {
+    background: #b7c4bc;
+    height: 100%;
+    width: 0%;
+    transition: width 0.8s cubic-bezier(.2,.8,.2,1);
+  }
+
+  .jar .interest-bar {
+    background: var(--gold);
+    height: 100%;
+    width: 0%;
+    transition: width 0.8s cubic-bezier(.2,.8,.2,1) 0.1s;
+  }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+
+  .legend span { display: flex; align-items: center; gap: 5px; }
+
+  .dot { width: 8px; height: 8px; border-radius: 2px; }
+  .dot.p { background: #b7c4bc; }
+  .dot.i { background: var(--gold); }
+
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13.5px;
+  }
+
+  .row:last-child { border-bottom: none; }
+
+  .row .label { color: var(--muted); font-weight: 500; }
+  .row .value { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .row.total .value {
+    font-size: 19px;
+    color: var(--forest-deep);
+  }
+
+  .note {
+    margin-top: 14px;
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">머니세이브 · 계산기</div>
+  <h1>예적금 이자 계산기</h1>
+  <div class="sub">단리·복리, 세전·세후까지 한 번에 확인하세요</div>
+
+  <div class="card">
+    <div class="field">
+      <label>저축 방식</label>
+      <div class="toggle-group">
+        <button class="toggle-btn active" id="btn-lump" onclick="setMode('lump')">예금 (목돈 예치)</button>
+        <button class="toggle-btn" id="btn-install" onclick="setMode('install')">적금 (매월 납입)</button>
+      </div>
+    </div>
+
+    <div class="field" id="field-principal">
+      <label id="label-principal">예치 금액</label>
+      <div class="input-row">
+        <input type="text" id="principal" inputmode="numeric" placeholder="10,000,000" />
+        <span class="unit">원</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>연 이자율</label>
+      <div class="input-row">
+        <input type="text" id="rate" inputmode="decimal" placeholder="3.5" />
+        <span class="unit">%</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>예치 기간</label>
+      <div class="input-row">
+        <input type="text" id="months" inputmode="numeric" placeholder="12" />
+        <span class="unit">개월</span>
+      </div>
+    </div>
+
+    <div class="field" id="field-compound">
+      <label>이자 계산 방식</label>
+      <div class="toggle-group">
+        <button class="toggle-btn active" id="btn-simple" onclick="setCompound(false)">단리</button>
+        <button class="toggle-btn" id="btn-compound" onclick="setCompound(true)">복리(월)</button>
+      </div>
+    </div>
+
+    <label class="checkbox-row">
+      <input type="checkbox" id="taxfree" />
+      비과세 / 세금우대 상품이에요
+    </label>
+
+    <button class="calc-btn" onclick="calculate()">이자 계산하기</button>
+
+    <div class="result" id="result">
+      <div class="jar">
+        <div class="principal-bar" id="bar-principal"></div>
+        <div class="interest-bar" id="bar-interest"></div>
+      </div>
+      <div class="legend">
+        <span><span class="dot p"></span>원금</span>
+        <span><span class="dot i"></span>이자</span>
+      </div>
+
+      <div class="row">
+        <span class="label">납입 원금</span>
+        <span class="value" id="out-principal">0원</span>
+      </div>
+      <div class="row">
+        <span class="label">세전 이자</span>
+        <span class="value" id="out-gross">0원</span>
+      </div>
+      <div class="row">
+        <span class="label">이자 과세 (<span id="tax-rate">15.4</span>%)</span>
+        <span class="value" id="out-tax">0원</span>
+      </div>
+      <div class="row total">
+        <span class="label">만기 수령액</span>
+        <span class="value" id="out-final">0원</span>
+      </div>
+
+      <div class="note">
+        일반과세 15.4%(소득세14%+지방소득세1.4%) 기준으로 계산돼요. 실제 상품의 이자 지급 방식(월복리/연복리 등)에 따라 금액이 달라질 수 있으니 참고용으로만 봐주세요.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let isInstallment = false;
+let isCompound = false;
+
+function setMode(mode) {
+  isInstallment = (mode === 'install');
+  document.getElementById('btn-lump').classList.toggle('active', !isInstallment);
+  document.getElementById('btn-install').classList.toggle('active', isInstallment);
+  document.getElementById('label-principal').textContent = isInstallment ? '매월 납입액' : '예치 금액';
+  document.getElementById('principal').placeholder = isInstallment ? '300,000' : '10,000,000';
+}
+
+function setCompound(val) {
+  isCompound = val;
+  document.getElementById('btn-simple').classList.toggle('active', !isCompound);
+  document.getElementById('btn-compound').classList.toggle('active', isCompound);
+}
+
+function toNumber(id) {
+  const v = document.getElementById(id).value.replace(/[^0-9.]/g, '');
+  return parseFloat(v) || 0;
+}
+
+function formatWon(n) {
+  return Math.round(n).toLocaleString('ko-KR') + '원';
+}
+
+function calculate() {
+  const principal = toNumber('principal');
+  const ratePct = toNumber('rate');
+  const months = Math.round(toNumber('months'));
+  const rate = ratePct / 100;
+  const taxFree = document.getElementById('taxfree').checked;
+  const taxRate = taxFree ? 0 : 0.154;
+
+  if (principal <= 0 || months <= 0) {
+    alert('금액과 기간을 입력해주세요');
+    return;
+  }
+
+  let totalPrincipal, grossInterest;
+
+  if (!isInstallment) {
+    totalPrincipal = principal;
+    if (isCompound) {
+      const monthlyRate = rate / 12;
+      const finalAmount = principal * Math.pow(1 + monthlyRate, months);
+      grossInterest = finalAmount - principal;
+    } else {
+      grossInterest = principal * rate * (months / 12);
+    }
+  } else {
+    totalPrincipal = principal * months;
+    if (isCompound) {
+      const monthlyRate = rate / 12;
+      let sum = 0;
+      for (let i = 1; i <= months; i++) {
+        sum += principal * Math.pow(1 + monthlyRate, months - i + 1);
+      }
+      grossInterest = sum - totalPrincipal;
+    } else {
+      // 적금 단리(선형 감소 방식): 각 회차 납입금이 남은 개월 수만큼 이자 발생
+      let sum = 0;
+      for (let i = 1; i <= months; i++) {
+        sum += principal * rate * ((months - i + 1) / 12);
+      }
+      grossInterest = sum;
+    }
+  }
+
+  const tax = grossInterest * taxRate;
+  const netInterest = grossInterest - tax;
+  const final = totalPrincipal + netInterest;
+
+  document.getElementById('tax-rate').textContent = (taxRate * 100).toFixed(1);
+  document.getElementById('out-principal').textContent = formatWon(totalPrincipal);
+  document.getElementById('out-gross').textContent = formatWon(grossInterest);
+  document.getElementById('out-tax').textContent = '-' + formatWon(tax);
+  document.getElementById('out-final').textContent = formatWon(final);
+
+  const total = totalPrincipal + netInterest;
+  const pPct = Math.max(2, (totalPrincipal / total) * 100);
+  const iPct = 100 - pPct;
+
+  document.getElementById('bar-principal').style.width = '0%';
+  document.getElementById('bar-interest').style.width = '0%';
+
+  document.getElementById('result').classList.add('show');
+
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      document.getElementById('bar-principal').style.width = pPct + '%';
+      document.getElementById('bar-interest').style.width = iPct + '%';
+    }, 30);
+  });
+}
+</script>
+</body>
+</html>
